@@ -154,16 +154,15 @@ public class FlutterDynamicIconPlusPlugin: NSObject, FlutterPlugin {
     }
     
     private func setIconWithAlert(_ appIcon: String?, result: @escaping FlutterResult) {
-        UIApplication.shared.setAlternateIconName(appIcon) { error in
-            if let error {
-                result(
-                    FlutterError(
-                        code: "Failed to set icon \(error.localizedDescription)",
-                        message: error.localizedDescription,
-                        details: nil))
-            } else {
-                result(nil)
-            }
+         if UIApplication.shared.responds(to: #selector(getter: UIApplication.supportsAlternateIcons)) && UIApplication.shared.supportsAlternateIcons {
+            typealias setAlternateIconName = @convention(c) (NSObject, Selector, NSString?, @escaping (NSError) -> ()) -> ()
+            let selectorString = "_setAlternateIconName:completionHandler:"
+            let selector = NSSelectorFromString(selectorString)
+            let imp = UIApplication.shared.method(for: selector)
+            let method = unsafeBitCast(imp, to: setAlternateIconName.self)
+            method(UIApplication.shared, selector, appIcon as NSString?, { _ in })
+        } else {
+            result(nil)
         }
     }
 }
